@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f3354">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="同道偕行">
+  <meta name="description" content="信仰・共融・使命——走過兩千年教會歷史的旅程">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <title>世紀天國・同道偕行</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="game">
+    <div id="bg"></div>
+    <div id="chars"></div>
+    <div id="chars-hit" style="position:absolute;inset:0;z-index:10"></div>
+    <div id="fx"></div>
+    <div id="flash"></div>
+
+    <div id="hud" style="display:none"></div>
+    <div id="toolbar" style="display:none">
+      <button class="tb" id="tb-comps">同伴</button>
+      <button class="tb" id="tb-auto">自動</button>
+      <button class="tb" id="tb-log">紀錄</button>
+      <button class="tb" id="tb-gallery">圖鑑</button>
+      <button class="tb" id="tb-menu">☰</button>
+    </div>
+
+    <div id="dialog">
+      <div id="nameplate"></div>
+      <div id="text"></div>
+      <div id="next-ind">▼</div>
+    </div>
+
+    <div id="start">
+      <div class="logo">
+        <span class="small">世紀天國</span>
+        <h1>同道偕行</h1>
+        <p>信仰・共融・使命 —— 走過兩千年教會歷史的旅程</p>
+      </div>
+      <div class="menu">
+        <button class="btn" id="btn-new">開始新旅程</button>
+        <button class="btn ghost" id="btn-continue" style="display:none">繼續旅程</button>
+        <button class="btn ghost" id="btn-gallery">歷史圖鑑</button>
+      </div>
+      <div class="note">試玩版：第一章「信仰扎根」・門徒與迫害</div>
+    </div>
+
+    <div id="overlay"></div>
+  </div>
+
+  <script src="js/sprites.js"></script>
+  <script src="js/art-characters.js"></script>
+  <script src="js/art-backgrounds.js"></script>
+  <script src="js/story-era01.js"></script>
+  <script src="js/engine.js"></script>
+</body>
+</html>

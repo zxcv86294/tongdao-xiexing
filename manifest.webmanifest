@@ -1,0 +1,16 @@
+{
+  "name": "世紀天國・同道偕行",
+  "short_name": "同道偕行",
+  "description": "信仰・共融・使命——走過兩千年教會歷史的旅程",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#15233c",
+  "theme_color": "#1f3354",
+  "lang": "zh-Hant",
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
