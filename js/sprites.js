@@ -44,6 +44,18 @@ window.SPRITES = {
     face: [0, 0, 1254, 1254],
     bust: [0, 0, 1254, 1254],
   },
+  athanasius: {
+    // 第二時代人物卡：聖亞大納修
+    file: 'assets/characters/athanasius.webp',
+    size: [1254, 1254], faces: ['normal'],
+    frame: [0, 0, 1254, 1254], face: [0, 0, 1254, 1254], bust: [0, 0, 1254, 1254],
+  },
+  leo: {
+    // 第二時代人物卡：教宗聖良一世
+    file: 'assets/characters/leo.webp',
+    size: [1254, 1254], faces: ['normal'],
+    frame: [0, 0, 1254, 1254], face: [0, 0, 1254, 1254], bust: [0, 0, 1254, 1254],
+  },
 };
 
 // 預先載入，避免切換表情時閃爍

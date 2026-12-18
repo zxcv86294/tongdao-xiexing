@@ -303,6 +303,10 @@ window.BG_ART = (function () {
     street: { pos: '50% 50%' },
     street_tense: { pos: '50% 50%' },
     catacomb: { pos: '66% 50%' },        // 隧道深處在畫面右側
+    basilica: { pos: '50% 50%' },
+    basilica_dim: { pos: '50% 50%' },
+    council: { pos: '50% 50%' },
+    between: { pos: '50% 50%' },
   };
   Object.keys(PHOTOS).forEach((id) => { const i = new Image(); i.src = `assets/bg/${id}.webp`; });
   function render(id) {
