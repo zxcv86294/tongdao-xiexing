@@ -206,7 +206,20 @@ window.BG_ART = (function () {
   };
   const cache = {};
   // 每個場景的漸層 id 加上後綴，避免兩張背景交叉淡入時 id 衝突
+  // 正式背景圖（WebP，1920x1080）。有圖的場景用圖，沒有的沿用上面的向量圖。
+  // pos：手機直式畫面只看得到中間一段時，要保留畫面的哪個位置（CSS object-position）
+  const PHOTOS = {
+    jerusalem: { pos: '68% 50%' },       // 聖殿在畫面右側
+    jerusalem_dusk: { pos: '72% 50%' },
+    house: { pos: '62% 50%' },           // 保留右邊的窗
+    house_dim: { pos: '62% 50%' },
+    street: { pos: '50% 50%' },
+    street_tense: { pos: '50% 50%' },
+    catacomb: { pos: '66% 50%' },        // 隧道深處在畫面右側
+  };
+  Object.keys(PHOTOS).forEach((id) => { const i = new Image(); i.src = `assets/bg/${id}.webp`; });
   function render(id) {
+    if (PHOTOS[id]) return `<img class="bg-img" src="assets/bg/${id}.webp" alt="" style="object-position:${PHOTOS[id].pos}">`;
     return cache[id] || (cache[id] = SCENES[id]()
       .replace(/id="([^"]+)"/g, `id="$1-${id}"`)
       .replace(/url\(#([^)]+)\)/g, `url(#$1-${id})`));
