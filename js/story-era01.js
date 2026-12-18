@@ -253,7 +253,7 @@ window.STORY.era01 = [
   { say: 'miriam', face: 'normal', text: '……你覺得，我們接下來該怎麼做？' },
 
   {
-    choice: 'era01',
+    choice: 'era01', eraName: '門徒與迫害',
     prompt: '當公開信仰可能帶來危險時，我們要如何忠於基督，又讓福音繼續傳下去？',
     options: [
       { key: 'A', label: '暫時隱藏信仰', desc: '為了避免迫害，減少公開聚會與宣講，先保存團體安全。', effects: { faith: -1, communion: +1 }, goto: 'A' },
@@ -318,17 +318,17 @@ window.STORY.era01 = [
   { label: 'after' },
   { hide: 'all' },
   { bg: 'house' },
-  { panel: 'results', choice: 'era01', title: '我們的選擇會造成什麼結果！' },
+  { panel: 'results', choice: 'era01', eraName: '門徒與迫害', title: '我們的選擇會造成什麼結果！' },
   { narr: '你的選擇，影響了這個小小的團體。那麼，真實的歷史是怎麼走的呢？' },
   {
-    panel: 'reveal', title: '歷史揭曉',
+    panel: 'reveal', title: '歷史揭曉', eraName: '門徒與迫害',
     items: [
       { id: 'e01-1', tag: '西元約30–64年', t: '初期傳教與猶太迫害', d: '門徒在耶路撒冷開始宣講，很快面對宗教領袖的反對。' },
       { id: 'e01-2', tag: '西元64–313年', t: '羅馬帝國多次迫害', d: '基督徒被視為不忠於帝國，遭受不同時期的迫害。' },
       { id: 'e01-3', tag: '地下教會', t: '信仰在黑暗中堅持', d: '即使在危險中，教會仍維持祈禱、團體生活與福音傳播。' },
       { id: 'e01-4', tag: '信仰的擴展', t: '殉道見證激勵教會', d: '許多殉道者以生命見證基督，反而使福音更加廣傳。' },
     ],
-    person: { id: 'p-stephen', name: '聖斯德望', note: '初期殉道者。原是照顧窮人與寡婦的執事，因公開為基督作證而殉道。' },
+    person: { id: 'p-stephen', art: 'stephen', name: '聖斯德望', note: '初期殉道者。原是照顧窮人與寡婦的執事，因公開為基督作證而殉道。' },
     foot: '即使在迫害與黑暗中，教會依然靠著門徒的忠信與殉道者的見證持續成長。',
   },
   { show: 'jonathan', at: 'center', face: 'smile' },
@@ -347,7 +347,7 @@ window.STORY.era01 = [
   { say: 'jonathan', face: 'sad', text: '他沒有點頭……可是他聽完了。這是第一次，他讓我把話說完。' },
   { say: 'jonathan', face: 'smile', text: '你知道嗎？是因為有你陪著，我才有勇氣開口。' },
   { say: 'jonathan', face: 'happy', text: '以後不管走到哪個時代，我都想跟你一起讀這部經。' },
-  { panel: 'bondcard', who: 'jonathan', id: 'bond-e01-jonathan', title: '屋頂上的經卷', line: '我不是背叛，而是找到了。' },
+  { panel: 'bondcard', eraName: '門徒與迫害', who: 'jonathan', id: 'bond-e01-jonathan', title: '屋頂上的經卷', line: '我不是背叛，而是找到了。' },
   { jump: 'ep_end' },
 
   { label: 'ep_miriam' },
@@ -358,7 +358,7 @@ window.STORY.era01 = [
   { say: 'miriam', face: 'smile', text: '斯德望家的孩子們今天笑了。我也是——是真的笑，不是硬撐的那種。' },
   { say: 'miriam', face: 'normal', text: '那個……以後換我累了的時候……' },
   { say: 'miriam', face: 'smile', text: '我可以也來找你嗎？' },
-  { panel: 'bondcard', who: 'miriam', id: 'bond-e01-miriam', title: '麵粉與眼淚', line: '原來被人陪著，是這種感覺。' },
+  { panel: 'bondcard', eraName: '門徒與迫害', who: 'miriam', id: 'bond-e01-miriam', title: '麵粉與眼淚', line: '原來被人陪著，是這種感覺。' },
   { jump: 'ep_end' },
 
   { label: 'ep_lucius' },
@@ -368,9 +368,9 @@ window.STORY.era01 = [
   { say: 'lucius', text: '我決定了。等時候到了，我要回羅馬。' },
   { say: 'lucius', face: 'smile', text: '不是逃回去——是帶著福音回去。' },
   { say: 'lucius', face: 'happy', text: '等我在羅馬找到一群新朋友，第一封信就寫給你！說好了喔！' },
-  { panel: 'bondcard', who: 'lucius', id: 'bond-e01-lucius', title: '往羅馬的路', line: '從來沒有人問過我是哪裡人。' },
+  { panel: 'bondcard', eraName: '門徒與迫害', who: 'lucius', id: 'bond-e01-lucius', title: '往羅馬的路', line: '從來沒有人問過我是哪裡人。' },
   { jump: 'ep_end' },
 
   { label: 'ep_end' },
-  { end: true, next: '教父與大公會議' },
+  { panel: 'eraend', era: '門徒與迫害', next: '教父與大公會議' },
 ];

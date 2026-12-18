@@ -20,9 +20,11 @@
   const COMPANIONS = ['jonathan', 'miriam', 'lucius'];
   const BOND_MAX = 8;
 
-  const SCRIPT = window.STORY.era01;
+  // 各時代劇本依序接在一起（標籤名稱在所有時代之間不能重複）
+  const ERAS = Object.keys(window.STORY).sort();
+  const SCRIPT = [].concat(...ERAS.map((k) => window.STORY[k]));
   const LABELS = {};
-  SCRIPT.forEach((c, i) => { if (c.label) LABELS[c.label] = i; });
+  SCRIPT.forEach((c, i) => { if (c.label) { if (LABELS[c.label] !== undefined) console.warn('重複的標籤', c.label); LABELS[c.label] = i; } });
 
   // ---------- 狀態 ----------
   let S = fresh();
@@ -31,7 +33,7 @@
   let typing = null;
   let auto = false, autoTimer = null;
 
-  function fresh() { return { pc: 0, stats: { faith: START, communion: START, mission: START }, bonds: { jonathan: 0, miriam: 0, lucius: 0 }, bg: null, chars: {}, choices: {}, log: [], resume: 0 }; }
+  function fresh() { return { pc: 0, stats: { faith: START, communion: START, mission: START }, bonds: { jonathan: 0, miriam: 0, lucius: 0 }, eraBonds: { jonathan: 0, miriam: 0, lucius: 0 }, bg: null, chars: {}, choices: {}, log: [], resume: 0 }; }
   function loadJSON(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
   function saveJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 無痕模式等情況下忽略 */ } }
   function save() { S.resume = S.pc - 1; saveJSON(SAVE_KEY, S); }
@@ -100,7 +102,7 @@
         dl.textContent = (d > 0 ? '+' : '') + d;
         el.appendChild(dl); setTimeout(() => dl.remove(), 1600);
         reactParticle(STATS[k].char, d > 0, STATS[k].color);
-        if (d > 0) S.bonds[STATS[k].char] = Math.min(BOND_MAX, S.bonds[STATS[k].char] + 1); // 符合同伴在乎的價值 → 羈絆 +1
+        if (d > 0) bumpBond(STATS[k].char, 1); // 符合同伴在乎的價值 → 羈絆 +1
       }, 250 + i * 380);
       i++;
     });
@@ -108,9 +110,16 @@
   function addBond(bond) {
     if (!bond) return;
     Object.entries(bond).forEach(([id, n], i) => {
-      S.bonds[id] = Math.max(0, Math.min(BOND_MAX, (S.bonds[id] || 0) + n));
+      bumpBond(id, n);
       setTimeout(() => reactParticle(id, n > 0, '#e8638a', n > 1 ? '♥♥' : '♥'), i * 300);
     });
+  }
+  // 總羈絆最多 8 顆心；另外記錄「這個時代」加深了多少，用來決定時代尾聲由誰登場
+  function bumpBond(id, n) {
+    const before = S.bonds[id] || 0;
+    S.bonds[id] = Math.max(0, Math.min(BOND_MAX, before + n));
+    if (!S.eraBonds) S.eraBonds = { jonathan: 0, miriam: 0, lucius: 0 };
+    S.eraBonds[id] = (S.eraBonds[id] || 0) + n;
   }
   function hearts(n) {
     return `<span class="hearts">${'<i class="on">♥</i>'.repeat(n)}${'<i>♥</i>'.repeat(BOND_MAX - n)}</span>`;
@@ -128,17 +137,18 @@
   }
 
   // ---------- 對話 ----------
-  function showLine(who, text) {
+  // npc：沒有立繪的配角 {name, color}
+  function showLine(who, text, npc) {
     const d = $('#dialog');
     d.classList.add('show'); d.classList.remove('done');
-    d.classList.toggle('narr', !who);
-    if (who) {
-      const c = CHAR_ART.CHARS[who];
+    d.classList.toggle('narr', !who && !npc);
+    if (who || npc) {
+      const c = npc || CHAR_ART.CHARS[who];
       $('#nameplate').textContent = c.name;
-      $('#nameplate').style.setProperty('--c', c.color);
+      $('#nameplate').style.setProperty('--c', c.color || '#6b5a45');
     }
-    setSpeaker(who);
-    S.log.push({ who, text }); if (S.log.length > 200) S.log.shift();
+    setSpeaker(who || (npc ? '-npc-' : null));
+    S.log.push(npc ? { who: null, npc: npc.name, text } : { who, text }); if (S.log.length > 200) S.log.shift();
     const box = $('#text');
     clearInterval(typing && typing.t);
     let i = 0; box.textContent = '';
@@ -175,10 +185,37 @@
       <h3>${esc(it.t)}</h3><p>${esc(it.d)}</p></div>`).join('')}</div>`;
   }
   function miniFace(id) { return CHAR_ART.render(id, 'smile', '100 60 200 200'); }
+  // 歷史人物頭像：有立繪（PNG 或向量）就用，沒有就畫一個聖人徽章
+  function portrait(id) {
+    if ((window.SPRITES && window.SPRITES[id]) || CHAR_ART.CHARS[id]) return CHAR_ART.render(id, 'smile', '40 30 320 320');
+    const hue = { athanasius: ['#7a2f25', '#c9a24a'], leo: ['#6b1f2a', '#e0c070'] }[id] || ['#5a4a3a', '#c9a24a'];
+    return `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="pg-${id}" cx=".5" cy=".38" r=".7"><stop offset="0" stop-color="#fff3cf"/><stop offset=".55" stop-color="${hue[1]}"/><stop offset="1" stop-color="#7a5a24"/></radialGradient></defs>
+      <rect width="200" height="200" fill="url(#pg-${id})"/><circle cx="100" cy="78" r="50" fill="none" stroke="#fff6d8" stroke-width="5" opacity=".9"/>
+      <circle cx="100" cy="82" r="30" fill="#e8c9a0"/><path d="M70,74 q30,-34 60,0 q-4,-30 -30,-32 q-26,2 -30,32Z" fill="#cfc6bb"/><path d="M78,96 q22,34 44,0 q-4,30 -22,34 q-18,-4 -22,-34Z" fill="#e8e2d8"/>
+      <path d="M30,200 C34,140 64,118 100,118 C136,118 166,140 170,200Z" fill="${hue[0]}"/><path d="M100,122 L100,200 M70,136 L100,160 L130,136" stroke="#f4ead2" stroke-width="10" fill="none"/>
+      <path d="M92,168 h16 M100,160 v16 M92,192 h16 M100,184 v14" stroke="#2b211b" stroke-width="4"/></svg>`;
+  }
+  function personHTML(p, label, locked) {
+    return `<div class="person ${locked ? 'locked' : ''}"><div class="portrait">${portrait(p.art || 'stephen')}</div><div><div class="label">${label}</div><h3>${locked ? '？？？' : esc(p.name)}</h3><p>${locked ? '尚未解鎖' : esc(p.note)}</p></div></div>`;
+  }
+  const people = (c) => c.people || (c.person ? [c.person] : []);
+  function endStatsHTML() {
+    return `<div class="end-stats">${KEYS.map((k) => `<div class="rule-stat" style="--c:${STATS[k].color}"><div class="mini">${miniFace(STATS[k].char)}</div><h3>${STATS[k].name}</h3><div class="big">${S.stats[k]}</div></div>`).join('')}</div>`;
+  }
+  function endBondsHTML() {
+    return `<div class="end-bonds">${COMPANIONS.map((id) => `<div class="eb" style="--c:${CHAR_ART.CHARS[id].color}"><span class="cface sm">${miniFace(id)}</span><b>${CHAR_ART.CHARS[id].name}</b>${hearts(S.bonds[id])}</div>`).join('')}</div>`;
+  }
+  // 每個時代的大選擇（choice id 以 era 開頭）
+  function eraChoices() {
+    return SCRIPT.filter((c) => c.choice && c.options && /^era\d+$/.test(c.choice)).map((c) => {
+      const op = c.options.find((o) => o.key === S.choices[c.choice]);
+      return op ? `「${esc(c.eraName || '')}」選擇了 <b>${op.key}・${esc(op.label)}</b>` : '';
+    }).filter(Boolean);
+  }
   function effChips(eff) {
     return `<div class="eff">${KEYS.filter((k) => eff[k]).map((k) => `<i style="--c:${eff[k] > 0 ? STATS[k].color : '#7a7a7a'}">${STATS[k].name} ${eff[k] > 0 ? '+' : ''}${eff[k]}</i>`).join('')}</div>`;
   }
-  function findChoice(id) { return SCRIPT.find((c) => c.choice === id); }
+  function findChoice(id) { return SCRIPT.find((c) => c.choice === id && c.options); }
 
   const PANELS = {
     title: (c) => overlay(`<div class="panel title-card"><div class="ch">${esc(c.chapter)}</div><h1>${esc(c.era)}</h1><div class="sub2">${esc(c.sub || '')}</div>${continueBtn('進入這個時代')}</div>`),
@@ -188,7 +225,16 @@
       <div class="rule-text">・三項數值一開始都是 <b>7</b>。每個時代，你都要替地方教會做出一個選擇。<br>・每次加減分都不是懲罰，而是讓你看見：在歷史中的每一個選擇，都會在未來留下結果。<br>・三位同伴各自最在乎一項價值，他們會對你的選擇有所反應。<br>・在對話中回應他們、選擇陪伴誰，會加深你們的<b style="color:#e8638a">♥ 羈絆</b>。每個時代結束時，羈絆最深的同伴會有專屬的故事。<br>・旅程結束時，三項數值<b>皆達 3 以上</b>，才算完成共同使命。</div>
       ${continueBtn('出發')}</div>`),
     cards: (c) => overlay(`<div class="panel">${c.eyebrow ? `<div class="eyebrow">${esc(c.eyebrow)}</div>` : ''}<h2>${esc(c.title)}</h2>${c.sub ? `<p class="sub">${esc(c.sub)}</p>` : '<div class="divider"></div>'}${cardsHTML(c.items)}${c.foot ? `<div class="foot">${esc(c.foot)}</div>` : ''}${continueBtn()}</div>`),
-    map: (c) => overlay(`<div class="panel"><div class="eyebrow">${esc(c.sub || '')}</div><h2>${esc(c.title)}</h2><div class="divider"></div><div class="map-wrap">${BG_ART.map()}</div>${c.foot ? `<div class="foot">${esc(c.foot)}</div>` : ''}${continueBtn()}</div>`),
+    map: (c) => overlay(`<div class="panel"><div class="eyebrow">${esc(c.sub || '')}</div><h2>${esc(c.title)}</h2><div class="divider"></div><div class="map-wrap">${BG_ART.map(c.map)}</div>${c.foot ? `<div class="foot">${esc(c.foot)}</div>` : ''}${continueBtn()}</div>`),
+    eraend: (c) => {
+      const [title, text] = verdict(S.stats);
+      return overlay(`<div class="panel" style="max-width:860px"><div class="eyebrow">END OF ERA</div><h2>「${esc(c.era)}」時代結束</h2><div class="divider"></div>
+        ${endStatsHTML()}
+        <div class="verdict">目前的地方教會：<b>${esc(title)}</b><br>${esc(text)}</div>
+        ${endBondsHTML()}
+        <p class="sub" style="margin-top:14px">下一個時代：<b>${esc(c.next)}</b></p>
+        ${continueBtn('前往下一個時代')}</div>`);
+    },
     signal: (c) => overlay(`<div class="panel" style="max-width:900px"><div class="eyebrow">SIGNS OF THE TIMES</div><h2>${esc(c.title)}</h2><div class="divider"></div><div class="signal">${c.body.map((p) => `<p>${esc(p)}</p>`).join('')}<div class="ask">地方教會現在必須思考：<br>${esc(c.ask)}</div></div>${continueBtn()}</div>`),
     results: (c) => {
       const ch = findChoice(c.choice), mine = S.choices[c.choice];
@@ -197,9 +243,9 @@
         ${continueBtn()}</div>`);
     },
     reveal: (c) => {
-      c.items.forEach((it) => unlock(it.id)); if (c.person) unlock(c.person.id);
+      c.items.forEach((it) => unlock(it.id)); people(c).forEach((p) => unlock(p.id));
       return overlay(`<div class="panel"><div class="eyebrow">HISTORY REVEALED</div><h2>${esc(c.title)}</h2><div class="divider"></div>
-        <div class="reveal">${cardsHTML(c.items)}${c.person ? `<div class="person"><div class="portrait">${CHAR_ART.render('stephen', 'smile', '40 30 320 320')}</div><div><div class="label">人物提示</div><h3>${esc(c.person.name)}</h3><p>${esc(c.person.note)}</p></div></div>` : ''}</div>
+        <div class="reveal ${people(c).length > 1 ? 'two-people' : ''}">${cardsHTML(c.items)}${people(c).length ? `<div class="people">${people(c).map((p) => personHTML(p, '人物提示')).join('')}</div>` : ''}</div>
         ${c.foot ? `<div class="foot">💡 ${esc(c.foot)}</div>` : ''}${continueBtn()}</div>`);
     },
     bondcard: (c) => {
@@ -253,9 +299,73 @@
     }));
   }
 
+  // 這個時代羈絆加深最多的同伴；同分時以陪伴時間的選擇優先，再比總羈絆
   function bestCompanion(tieKey) {
-    const ft = S.choices[tieKey];
-    return COMPANIONS.slice().sort((a, b) => (S.bonds[b] - S.bonds[a]) || ((b === ft) - (a === ft)) || (COMPANIONS.indexOf(a) - COMPANIONS.indexOf(b)))[0];
+    const ft = S.choices[tieKey], eb = S.eraBonds || S.bonds;
+    return COMPANIONS.slice().sort((a, b) => ((eb[b] || 0) - (eb[a] || 0)) || ((b === ft) - (a === ft)) || (S.bonds[b] - S.bonds[a]) || (COMPANIONS.indexOf(a) - COMPANIONS.indexOf(b)))[0];
+  }
+
+  // ---------- 信經挑戰 ----------
+  let creed = null; // { c, attempt, step, miss, phase: 'intro'|'play'|'fail'|'win'|'over', opts }
+  const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  function creedText(n) { return window.CREED.lines.slice(0, n).map((l) => l.a).join(''); }
+  function showCreed(c) {
+    if (!creed || creed.c !== c) creed = { c, attempt: 1, step: 0, miss: 0, phase: 'intro' };
+    renderCreed();
+  }
+  function renderCreed() {
+    const K = creed, L = window.CREED.lines, MAXMISS = 3;
+    const head = `<div class="eyebrow">CREED CHALLENGE</div><h2>信經挑戰</h2>`;
+    let body = '';
+    if (K.phase === 'intro') {
+      body = `<p class="sub">我們共同宣認什麼？</p>
+        <div class="rule-text">・大家推派<b>你</b>作代表，依照順序，選出《尼西亞信經》的每一句。<br>・每一步有三個選項，只有一句是教會宣認的信仰；其他的，是那個時代真的出現過的說法。<br>・每次最多可以錯兩次，<b>錯第三次</b>就算這次挑戰失敗。地方教會有<b>兩次機會</b>。<br>・挑戰成功：<b style="color:#2f5fa8">信仰 +5</b>、<b style="color:#b5443a">共融 +5</b>、<b style="color:#3d7d4a">使命 +5</b>。</div>
+        <div class="creed-call">開始前，大家一起說：「現在我們來宣示我們的信仰。」</div>
+        <div class="actions"><button class="btn" data-creed="start">開始挑戰</button></div>`;
+    } else if (K.phase === 'play') {
+      if (!K.opts) K.opts = shuffle([L[K.step].a, ...L[K.step].w]);
+      body = `<div class="creed-meta"><span>第 ${K.attempt} 次機會</span><span>第 ${K.step + 1} / ${L.length} 句</span><span class="creed-miss">${'✕'.repeat(K.miss)}${'○'.repeat(MAXMISS - K.miss)}</span></div>
+        <div class="creed-so-far">${K.step ? esc(creedText(K.step)) : '<span class="ph">（從第一句開始）</span>'}</div>
+        <div class="creed-q">下一句是——</div>
+        <div class="creed-opts">${K.opts.map((t, i) => `<button class="creed-opt ${K.wrong && K.wrong.includes(t) ? 'wrong' : ''}" data-creed="pick" data-i="${i}" ${K.wrong && K.wrong.includes(t) ? 'disabled' : ''}>${esc(t)}</button>`).join('')}</div>`;
+    } else if (K.phase === 'fail') {
+      body = `<div class="creed-result bad">這次沒有完成。</div><p class="sub">別灰心——當年的教會也花了好幾十年，才把這些話說清楚。</p>
+        <div class="actions"><button class="btn" data-creed="retry">再推派一次（第二次機會）</button></div>`;
+    } else {
+      const win = K.phase === 'win';
+      body = `<div class="creed-result ${win ? 'good' : 'bad'}">${win ? '挑戰成功！' : '兩次機會都用完了。'}</div>
+        <p class="sub">${win ? '最後，大家一起說：「以上所宣稱的，都是我們的信仰。」' : '沒關係。這是教會一起宣認的完整信經，慢慢讀一遍：'}</p>
+        <div class="creed-so-far full">${esc(creedText(L.length))}</div>
+        ${win ? `<div class="end-stats creed-reward">${KEYS.map((k) => `<div class="rule-stat" style="--c:${STATS[k].color}"><h3>${STATS[k].name}</h3><div class="big">+5</div></div>`).join('')}</div>` : ''}
+        <div class="actions"><button class="btn" data-creed="done">繼續</button></div>`;
+    }
+    const o = overlay(`<div class="panel creed">${head}<div class="divider"></div>${body}</div>`);
+    o.querySelectorAll('[data-creed]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); creedAct(b.dataset.creed, b); }));
+  }
+  function creedAct(act, btn) {
+    const K = creed, L = window.CREED.lines;
+    if (act === 'start') { K.phase = 'play'; K.step = 0; K.miss = 0; K.opts = null; K.wrong = []; }
+    else if (act === 'retry') { K.attempt = 2; K.phase = 'play'; K.step = 0; K.miss = 0; K.opts = null; K.wrong = []; }
+    else if (act === 'pick') {
+      const t = K.opts[+btn.dataset.i];
+      if (t === L[K.step].a) {
+        K.step++; K.opts = null; K.wrong = [];
+        if (K.step >= L.length) K.phase = 'win';
+      } else {
+        K.miss++; K.wrong.push(t);
+        btn.classList.add('wrong', 'shake-x');
+        if (K.miss >= 3) { setTimeout(() => { K.phase = K.attempt < 2 ? 'fail' : 'over'; renderCreed(); }, 650); return; }
+        setTimeout(renderCreed, 450); return;
+      }
+    } else if (act === 'done') {
+      const win = K.phase === 'win', c = K.c;
+      S.choices.creed = win ? 'ok' : 'fail';
+      creed = null; closeOverlay(); waiting = null;
+      S.pc = LABELS[win ? c.win : c.lose];
+      if (win) { applyStats({ faith: 5, communion: 5, mission: 5 }); setTimeout(step, 1700); } else step();
+      return;
+    }
+    renderCreed();
   }
 
   function showCompanions() {
@@ -286,11 +396,11 @@
     hideDialog(); setSpeaker(null);
     const [title, text] = verdict(S.stats);
     const ok = KEYS.every((k) => S.stats[k] >= 3);
-    const ch = findChoice('era01'), mine = ch.options.find((o) => o.key === S.choices.era01);
+    const picks = eraChoices();
     overlay(`<div class="panel" style="max-width:860px"><div class="eyebrow">END OF DEMO</div><h2>試玩版・旅程結算</h2><div class="divider"></div>
-      <div class="end-stats">${KEYS.map((k) => `<div class="rule-stat" style="--c:${STATS[k].color}"><div class="mini">${miniFace(STATS[k].char)}</div><h3>${STATS[k].name}</h3><div class="big">${S.stats[k]}</div></div>`).join('')}</div>
-      <div class="verdict">${mine ? `你在「門徒與迫害」選擇了 <b>${mine.key}・${esc(mine.label)}</b>。<br>` : ''}目前的地方教會：<b>${esc(title)}</b><br>${esc(text)}<br>${ok ? '三項都還在 3 以上——旅程可以繼續。' : '有一項已低於 3，教會正面臨失衡的危機。'}</div>
-      <div class="end-bonds">${COMPANIONS.map((id) => `<div class="eb" style="--c:${CHAR_ART.CHARS[id].color}"><span class="cface sm">${miniFace(id)}</span><b>${CHAR_ART.CHARS[id].name}</b>${hearts(S.bonds[id])}</div>`).join('')}</div>
+      ${endStatsHTML()}
+      <div class="verdict">${picks.length ? `你在${picks.join('；在')}。<br>` : ''}${S.choices.creed === 'ok' ? '你完成了<b>信經挑戰</b>。<br>' : ''}目前的地方教會：<b>${esc(title)}</b><br>${esc(text)}<br>${ok ? '三項都還在 3 以上——旅程可以繼續。' : '有一項已低於 3，教會正面臨失衡的危機。'}</div>
+      ${endBondsHTML()}
       <p class="sub" style="margin-top:14px">下一個時代：<b>${esc(c.next || '')}</b>（製作中）</p>
       <div class="actions"><button class="btn" data-act="restart">再玩一次，試試別的選擇</button><button class="btn ghost" data-act="gallery">歷史圖鑑</button></div></div>`);
     try { localStorage.removeItem(SAVE_KEY); } catch (e) { }
@@ -306,7 +416,10 @@
     if (c.effect) { fx(c.effect); return; }
     if (c.bond) { addBond(c.bond); return; }
     if (c.jumpBond) { S.pc = LABELS[c.jumpBond + bestCompanion(c.tie)]; return; }
+    if (c.newEra) { S.eraBonds = { jonathan: 0, miriam: 0, lucius: 0 }; return; } // 新時代開始：重新計算這個時代的羈絆
     if (c.options && c.ask !== undefined) { waiting = 'ask'; save(); showAsk(c); return 'wait'; }
+    if (c.npc) { waiting = 'say'; save(); showLine(null, c.text, { name: c.npc, color: c.color }); return 'wait'; }
+    if (c.creed) { waiting = 'panel'; save(); hideDialog(); showCreed(c); return 'wait'; }
     if (c.say || c.narr !== undefined) {
       if (c.say && c.face && S.chars[c.say]) { S.chars[c.say].face = c.face; renderChars(); }
       waiting = 'say'; save();
@@ -346,26 +459,32 @@
     const c = SCRIPT[S.pc - 1];
     if (c && c.choice && waiting === 'panel') showChoice(c);
     if (c && c.ask !== undefined && waiting === 'ask') showAsk(c);
+    if (c && c.creed && waiting === 'panel' && creed) renderCreed();
   }
   function showLog() {
     const rows = S.log.slice(-80).map((l) => l.who === 'you'
       ? `<div><span class="who" style="color:#8e6a22">你</span>${esc(l.text)}</div>`
+      : l.npc
+      ? `<div><span class="who" style="color:#6b5a45">${esc(l.npc)}</span>${esc(l.text)}</div>`
       : l.who
       ? `<div><span class="who" style="color:${CHAR_ART.CHARS[l.who].color}">${CHAR_ART.CHARS[l.who].name}</span>${esc(l.text)}</div>`
       : `<div class="n">${esc(l.text)}</div>`).join('');
     openMenuPanel(`<div class="panel" style="max-width:820px"><h2>對話紀錄</h2><div class="divider"></div><div class="log">${rows || '<div class="gallery-empty">還沒有對話</div>'}</div><div class="actions"><button class="btn" data-act="closemenu">返回</button></div></div>`);
   }
   function showGallery() {
-    const era = SCRIPT.find((c) => c.panel === 'reveal');
-    const items = era.items.map((it) => meta.unlocked.includes(it.id) ? it : { tag: '？？？', t: '尚未解鎖', d: '完成這個時代後解鎖。', locked: true });
-    const person = meta.unlocked.includes(era.person.id);
+    const eras = SCRIPT.filter((c) => c.panel === 'reveal').map((era) => {
+      const items = era.items.map((it) => meta.unlocked.includes(it.id) ? it : { tag: '？？？', t: '尚未解鎖', d: '完成這個時代後解鎖。', locked: true });
+      const ps = people(era);
+      return `<h3 class="gal-era">${esc(era.eraName || '')}</h3><div class="reveal ${ps.length > 1 ? 'two-people' : ''}">${cardsHTML(items)}<div class="people">${ps.map((p) => personHTML(p, '人物', !meta.unlocked.includes(p.id))).join('')}</div></div>`;
+    }).join('');
+    const bondSlots = SCRIPT.filter((c) => c.panel === 'bondcard');
     const quotes = meta.quotes.map((q) => `<div class="foot" style="text-align:left"><small style="color:#8e6a22">${esc(q.era)}</small><br>「${esc(q.text.replace(/\n/g, ''))}」</div>`).join('');
-    openMenuPanel(`<div class="panel"><div class="eyebrow">ARCHIVE</div><h2>歷史圖鑑</h2><p class="sub">第一章・門徒與迫害</p>
-      <div class="reveal">${cardsHTML(items)}<div class="person ${person ? '' : 'locked'}"><div class="portrait">${CHAR_ART.render('stephen', 'smile', '40 30 320 320')}</div><div><div class="label">人物</div><h3>${person ? esc(era.person.name) : '？？？'}</h3><p>${person ? esc(era.person.note) : '尚未解鎖'}</p></div></div></div>
+    openMenuPanel(`<div class="panel"><div class="eyebrow">ARCHIVE</div><h2>歷史圖鑑</h2><p class="sub">第一章・信仰扎根</p>
+      ${eras}
       <h2 style="margin-top:18px;font-size:22px">羈絆回憶</h2>
-      <div class="cards">${COMPANIONS.map((id) => {
-        const b = meta.bondCards.find((x) => x.who === id), ch = CHAR_ART.CHARS[id];
-        return `<div class="card bond-mini ${b ? '' : 'locked'}" style="--c:${ch.color}"><div class="cface">${miniFace(id)}</div><h3>${b ? esc(b.title) : '？？？'}</h3><p>${b ? `「${esc(b.line)}」` : `和${ch.name}的羈絆最深時解鎖`}</p></div>`;
+      <div class="cards">${bondSlots.map((slot) => {
+        const b = meta.bondCards.find((x) => x.id === slot.id), ch = CHAR_ART.CHARS[slot.who];
+        return `<div class="card bond-mini ${b ? '' : 'locked'}" style="--c:${ch.color}"><div class="cface">${miniFace(slot.who)}</div><h3>${b ? esc(b.title) : '？？？'}</h3><p>${b ? `「${esc(b.line)}」` : `${esc(slot.eraName || '')}：和${ch.name}的羈絆最深時解鎖`}</p></div>`;
       }).join('')}</div>
       <h2 style="margin-top:18px;font-size:22px">金句收藏</h2>${quotes || '<div class="gallery-empty">還沒有收藏的金句</div>'}
       <div class="actions"><button class="btn" data-act="closemenu">返回</button></div></div>`);

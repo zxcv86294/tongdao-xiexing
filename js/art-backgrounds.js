@@ -195,7 +195,94 @@ window.BG_ART = (function () {
       <rect x="676" y="770" width="20" height="54" fill="#efe3c4"/><path d="M686,770 c-8,-10 -2,-24 0,-30 c4,8 10,18 0,30Z" fill="#ffd36b" class="flame"/>`, defs);
   }
 
+  // ---------- 四世紀大殿（dim = 夜晚；council = 會議中） ----------
+  function basilica(mode) {
+    const dim = mode === 'dim', council = mode === 'council';
+    const r = rng(41);
+    const vpx = 800, base = 820;
+    // 兩側拱廊：由近到遠
+    const cols = [[70, 1], [250, .74], [380, .56], [470, .43], [535, .34], [580, .27]];
+    let arcade = '';
+    [1, -1].forEach((side) => {
+      cols.forEach(([x0, s], i) => {
+        const x = side > 0 ? x0 : 1600 - x0, w = 46 * s, h = 520 * s, y = base - (base - 470) * (1 - s);
+        arcade += `<rect x="${x - w / 2}" y="${y - h}" width="${w}" height="${h}" fill="#efe4cc"/><rect x="${x + (side > 0 ? w * .1 : -w / 2)}" y="${y - h}" width="${w * .4}" height="${h}" fill="#cdbb95" opacity=".7"/>`;
+        arcade += `<rect x="${x - w * .8}" y="${y - h - 14 * s}" width="${w * 1.6}" height="${16 * s}" fill="#d9b765"/>`;
+        if (i < cols.length - 1) {
+          const [nx0, ns] = cols[i + 1], nx = side > 0 ? nx0 : 1600 - nx0, ny = base - (base - 470) * (1 - ns), nh = 520 * ns;
+          const top1 = y - h - 14 * s, top2 = ny - nh - 14 * ns, mid = (x + nx) / 2;
+          arcade += `<path d="M${x},${top1} Q${mid},${Math.min(top1, top2) - 90 * s} ${nx},${top2}" stroke="#e8dcbf" stroke-width="${22 * s}" fill="none"/>`;
+        }
+      });
+    });
+    // 高側窗與光束
+    let windows = '', beams = '';
+    [[300, 150], [470, 230], [1130, 230], [1300, 150]].forEach(([x, y], i) => {
+      windows += `<path d="M${x - 26},${y + 70} L${x - 26},${y + 18} A26,26 0 0 1 ${x + 26},${y + 18} L${x + 26},${y + 70}Z" fill="${dim ? '#1d2a52' : '#fff6d6'}"/>`;
+      if (!dim) beams += `<path d="M${x - 26},${y + 40} L${x + 26},${y + 40} L${x + (i < 2 ? 260 : -160)},860 L${x + (i < 2 ? 80 : -340)},860Z" fill="#fff4cf" opacity=".16"/>`;
+    });
+    // 半圓後殿與金色鑲嵌
+    const apse = `
+      <path d="M620,560 L620,330 A180,170 0 0 1 980,330 L980,560Z" fill="url(#gold)"/>
+      <path d="M620,330 A180,170 0 0 1 980,330" stroke="#a8862f" stroke-width="10" fill="none"/>
+      <circle cx="800" cy="300" r="62" fill="#fff3c4" opacity=".85"/>
+      <g stroke="#8a2b22" stroke-width="9" stroke-linecap="round" fill="none"><path d="M800,252 L800,350 M800,252 q34,0 34,22 q0,22 -34,22 M772,282 L828,330 M828,282 L772,330"/></g>
+      ${[0, 1, 2, 3, 4, 5].map((k) => `<rect x="${640 + k * 56}" y="420" width="36" height="120" rx="6" fill="#efe0b8" opacity=".55"/>`).join('')}
+      <rect x="700" y="520" width="200" height="40" fill="#d4c29a"/><rect x="760" y="470" width="80" height="54" fill="#f6efdc" stroke="#b8a070" stroke-width="3"/>`;
+    // 地板
+    let floor = `<path d="M0,560 L1600,560 L1600,900 L0,900Z" fill="#d9c7a2"/>`;
+    for (let i = -8; i <= 8; i++) floor += `<path d="M${vpx},520 L${800 + i * 200},900" stroke="#b9a47c" stroke-width="2" opacity=".55"/>`;
+    for (let k = 1; k < 7; k++) { const y = 560 + Math.pow(k / 7, 1.7) * 340; floor += `<path d="M0,${y} L1600,${y}" stroke="#b9a47c" stroke-width="2" opacity=".5"/>`; }
+    floor += `<path d="M700,560 L900,560 L1180,900 L420,900Z" fill="#a8322b" opacity=".55"/>`;
+    // 吊燈
+    const lamps = [[560, 210], [800, 170], [1040, 210]].map(([x, y]) => `
+      <path d="M${x},0 L${x},${y}" stroke="#6b5530" stroke-width="3"/>
+      <circle cx="${x}" cy="${y + 10}" r="70" fill="url(#bglow)" class="flicker"/>
+      <ellipse cx="${x}" cy="${y + 10}" rx="34" ry="9" fill="#b8913c"/>${[-22, 0, 22].map((d) => `<path d="M${x + d},${y + 4} c-5,-8 -1,-16 0,-20 c3,6 6,12 0,20Z" fill="#ffd36b" class="flame"/>`).join('')}`).join('');
+    // 會議：中央寶座上的福音書、兩側長椅與與會者
+    let meeting = '';
+    if (council) {
+      meeting += `<rect x="740" y="560" width="120" height="90" fill="#8a5a2e" stroke="#4a2c18" stroke-width="4"/><path d="M748,560 L800,540 L852,560Z" fill="#f4e7c4" stroke="#a8862f" stroke-width="3"/><path d="M800,542 L800,560" stroke="#a8862f" stroke-width="2"/>`;
+      const robes = ['#f0e6d0', '#7a2f25', '#e8dcc4', '#4a5a7a', '#efe4cc', '#6b4a30'];
+      const figure = (x, y, s, i) => `<path d="M${x - 26 * s},${y} C${x - 26 * s},${y - 56 * s} ${x + 26 * s},${y - 56 * s} ${x + 26 * s},${y}Z" fill="${robes[i % robes.length]}" stroke="#3a2a1a" stroke-width="${1.5 * s}"/><circle cx="${x}" cy="${y - 62 * s}" r="${13 * s}" fill="#c99b72"/><path d="M${x - 13 * s},${y - 66 * s} q13,-14 26,0 q-2,-12 -13,-14 q-11,2 -13,14Z" fill="${r() > .5 ? '#d8d2c8' : '#4a3a2a'}"/>`;
+      [[1, 230, 720, 1.25], [1, 330, 660, .95], [1, 410, 620, .78], [-1, 230, 720, 1.25], [-1, 330, 660, .95], [-1, 410, 620, .78]].forEach(([side, x0, y, s], row) => {
+        const bx = side > 0 ? x0 : 1600 - x0;
+        meeting += `<rect x="${bx - 170 * s}" y="${y}" width="${340 * s}" height="${26 * s}" fill="#6b4a2f"/>`;
+        for (let k = 0; k < 4; k++) meeting += figure(bx - 120 * s + k * 80 * s, y + 4, s, row * 4 + k);
+      });
+    }
+    const defs = `
+      <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7d77a"/><stop offset=".6" stop-color="#d9a73a"/><stop offset="1" stop-color="#a8762a"/></linearGradient>
+      <linearGradient id="bwall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8c6a2"/><stop offset="1" stop-color="#efe3c8"/></linearGradient>
+      <radialGradient id="bglow"><stop offset="0" stop-color="#ffd27a" stop-opacity=".8"/><stop offset="1" stop-color="#ff9a3a" stop-opacity="0"/></radialGradient>
+      <radialGradient id="bvig" cx=".5" cy=".5" r=".8"><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#1a0f05" stop-opacity=".55"/></radialGradient>`;
+    return wrap(`
+      <rect width="1600" height="900" fill="url(#bwall)"/>
+      <rect x="0" y="0" width="1600" height="60" fill="#7a5a34"/>${[0, 1, 2, 3, 4, 5, 6, 7].map((k) => `<rect x="${k * 220}" y="60" width="120" height="16" fill="#5a4024"/>`).join('')}
+      ${windows}${apse}${floor}${arcade}${beams}
+      ${dim ? '<rect width="1600" height="900" fill="#0d0c1e" opacity=".72"/>' : ''}
+      ${lamps}${meeting}
+      <rect width="1600" height="900" fill="url(#bvig)"/>`, defs);
+  }
+
+  // ---------- 時代之間（油燈的光） ----------
+  function between() {
+    const r = rng(77);
+    const stars = Array.from({ length: 140 }, () => `<circle cx="${r() * 1600}" cy="${r() * 900}" r="${.6 + r() * 2.2}" fill="#fff" opacity="${.3 + r() * .7}"/>`).join('');
+    const rings = [120, 220, 340, 480].map((rr, i) => `<ellipse cx="800" cy="520" rx="${rr * 1.6}" ry="${rr * .5}" fill="none" stroke="#ffd98a" stroke-width="${3 - i * .5}" opacity="${.5 - i * .1}" class="flicker"/>`).join('');
+    const defs = `<radialGradient id="bsky" cx=".5" cy=".58" r=".75"><stop offset="0" stop-color="#3a3a6e"/><stop offset=".6" stop-color="#141a3a"/><stop offset="1" stop-color="#070914"/></radialGradient>
+      <radialGradient id="lglow"><stop offset="0" stop-color="#fff2c0" stop-opacity="1"/><stop offset=".25" stop-color="#ffc864" stop-opacity=".7"/><stop offset="1" stop-color="#ff9a3a" stop-opacity="0"/></radialGradient>`;
+    return wrap(`<rect width="1600" height="900" fill="url(#bsky)"/>${stars}${rings}
+      <circle cx="800" cy="500" r="300" fill="url(#lglow)" class="flicker"/>
+      <path d="M740,560 C740,530 860,530 868,552 L892,544 L862,570 C830,586 760,586 740,560Z" fill="#a5673f" stroke="#5a3520" stroke-width="4"/>
+      <path d="M884,546 C872,520 888,498 888,484 C902,504 906,528 884,546Z" fill="#fff0b0" class="flame"/>`, defs);
+  }
+
   const SCENES = {
+    basilica: () => basilica(''),
+    basilica_dim: () => basilica('dim'),
+    council: () => basilica('council'),
+    between: () => between(),
     jerusalem: () => jerusalem(false),
     jerusalem_dusk: () => jerusalem(true) + '',
     house: () => house(false),
@@ -244,9 +331,23 @@ window.BG_ART = (function () {
     { n: '格林多', x: 877, y: 436 },
     { n: '羅馬', x: 600, y: 292 },
   ];
-  const LABELS = [['羅馬帝國', 760, 120, 34, '#8a2b22'], ['高盧', 330, 140], ['西班牙', 170, 380], ['義大利', 640, 230], ['希臘', 820, 330], ['小亞細亞', 1080, 380], ['敘利亞', 1320, 470], ['猶太地', 1290, 640], ['埃及', 1060, 790], ['北非', 400, 700], ['地中海', 780, 560, 40, '#2d5b7a'], ['黑海', 1190, 240, 26, '#2d5b7a'], ['波斯帝國', 1470, 580]];
-  function map() {
-    const route = 'M1205,655 C1250,600 1250,540 1232,497 C1150,440 1060,440 995,436 C950,420 910,420 877,436 C800,380 680,320 600,292';
+  const LABELS = [['羅馬帝國', 760, 120, 34, '#8a2b22'], ['高盧', 330, 140], ['西班牙', 170, 380], ['義大利', 640, 230], ['希臘', 820, 330], ['小亞細亞', 1125, 404], ['敘利亞', 1320, 470], ['猶太地', 1300, 712], ['埃及', 1060, 790], ['北非', 400, 700], ['地中海', 780, 560, 40, '#2d5b7a'], ['黑海', 1190, 240, 26, '#2d5b7a'], ['波斯帝國', 1470, 580]];
+  // 第二時代：教會中心與大公會議地點（★ = 大公會議；dir:'l' = 標籤放左邊）
+  const CITIES2 = [
+    { n: '羅馬', x: 600, y: 292 },
+    { n: '君士坦丁堡', x: 990, y: 318, council: true, dir: 'l', dy: -14 },
+    { n: '加采東', x: 1020, y: 346, council: true, dir: 'l', dy: 22 },
+    { n: '尼西亞', x: 1058, y: 362, council: true },
+    { n: '厄弗所', x: 995, y: 436, council: true },
+    { n: '安提約基雅', x: 1232, y: 497 },
+    { n: '亞歷山大里亞', x: 1075, y: 678, dir: 'l' },
+    { n: '耶路撒冷', x: 1205, y: 655 },
+  ];
+  function map(variant) {
+    if (variant === 'era02') return mapBase(CITIES2, '', '<g transform="translate(1290,820)"><rect x="-16" y="-30" width="290" height="48" rx="10" fill="#fff8e8" stroke="#8a6a3a" stroke-width="2"/><path d="M8,-6 l5,-14 l5,14 l-13,-9 h16Z" fill="#c79a3b" stroke="#7a5a24" stroke-width="2"/><text x="34" y="2" font-size="22" fill="#3a2a1a" font-family="Noto Serif TC, serif" font-weight="700">大公會議召開地點</text></g>');
+    return mapBase(CITIES, 'M1205,655 C1250,600 1250,540 1232,497 C1150,440 1060,440 995,436 C950,420 910,420 877,436 C800,380 680,320 600,292', '');
+  }
+  function mapBase(CITIES, route, extra) {
     const empire = 'M60,240 C200,120 500,60 800,80 C1050,90 1300,150 1380,320 C1400,420 1330,600 1250,700 C1050,760 700,760 420,700 C250,660 120,600 60,520Z';
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" class="map-svg">
       <defs><pattern id="paper" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#efdfb6"/><circle cx="10" cy="12" r="1" fill="#d8c08c"/><circle cx="30" cy="28" r="1.2" fill="#d8c08c"/></pattern></defs>
@@ -257,10 +358,17 @@ window.BG_ART = (function () {
       <path d="${P(BLACK)}" fill="#9ec7cf" stroke="#6d9aa3" stroke-width="3" stroke-linejoin="round"/>
       ${ISLANDS.map(i => `<path d="${P(i)}" fill="#efdfb6" stroke="#6d9aa3" stroke-width="2.5" stroke-linejoin="round"/>`).join('')}
       ${LABELS.map(([t, x, y, s = 24, c = '#6b4a2a']) => `<text x="${x}" y="${y}" font-size="${s}" fill="${c}" text-anchor="middle" font-family="Noto Serif TC, serif" font-weight="700" opacity=".85">${t}</text>`).join('')}
-      <path d="${route}" stroke="#a8322b" stroke-width="7" fill="none" stroke-linecap="round" class="route"/>
-      ${CITIES.map(c => `<g class="city"><circle cx="${c.x}" cy="${c.y}" r="${c.main ? 13 : 10}" fill="#a8322b" stroke="#fff" stroke-width="4"/>
-        <rect x="${c.x + 14}" y="${c.y - 18}" width="${c.n.length * 26 + 14}" height="34" rx="8" fill="#fff8e8" stroke="#a8322b" stroke-width="2"/>
-        <text x="${c.x + 21}" y="${c.y + 8}" font-size="24" font-weight="700" fill="#3a2a1a" font-family="Noto Serif TC, serif">${c.n}</text></g>`).join('')}
+      ${route ? `<path d="${route}" stroke="#a8322b" stroke-width="7" fill="none" stroke-linecap="round" class="route"/>` : ''}
+      ${CITIES.map(c => {
+        const w = c.n.length * 26 + 14, lx = c.dir === 'l' ? c.x - 14 - w : c.x + 14, ly = c.y + (c.dy || 0);
+        const mark = c.council
+          ? `<path d="M${c.x},${c.y - 16} l5,11 l12,1 l-9,8 l3,12 l-11,-6 l-11,6 l3,-12 l-9,-8 l12,-1Z" fill="#e0b040" stroke="#7a5a24" stroke-width="2.5"/>`
+          : `<circle cx="${c.x}" cy="${c.y}" r="${c.main ? 13 : 10}" fill="#a8322b" stroke="#fff" stroke-width="4"/>`;
+        return `<g class="city">${mark}
+        <rect x="${lx}" y="${ly - 18}" width="${w}" height="34" rx="8" fill="#fff8e8" stroke="${c.council ? '#b8862b' : '#a8322b'}" stroke-width="2"/>
+        <text x="${lx + 7}" y="${ly + 8}" font-size="24" font-weight="700" fill="#3a2a1a" font-family="Noto Serif TC, serif">${c.n}</text></g>`;
+      }).join('')}
+      ${extra}
       <g transform="translate(150,780)" opacity=".8"><circle r="54" fill="#f6e8c4" stroke="#8a6a3a" stroke-width="3"/><path d="M0,-48 L10,0 L0,48 L-10,0Z" fill="#8a6a3a"/><path d="M-48,0 L0,-10 L48,0 L0,10Z" fill="#b89a62"/><text y="-56" text-anchor="middle" font-size="20" fill="#6b4a2a">N</text></g>
     </svg>`;
   }
