@@ -213,6 +213,9 @@ button { font: inherit; cursor: pointer; }
 .hearts { display: inline-flex; gap: 1px; font-size: 15px; letter-spacing: 0; vertical-align: middle; }
 .hearts i { font-style: normal; color: #d9cbb3; }
 .hearts i.on { color: #e8638a; }
+.hearts .bond-num { margin-left: 5px; font-size: 13px; font-weight: 700; min-width: 1.4em; }
+.eb b, .bond-row, .comp-card h3 { white-space: nowrap; }
+@media (max-width: 420px) { .hearts { font-size: 12px; gap: 0; } .hearts .bond-num { font-size: 12px; margin-left: 3px; } }
 .cface { width: 64px; height: 64px; flex: none; border-radius: 50%; overflow: hidden; border: 3px solid var(--c, var(--gold)); background: #f8edd2; }
 .cface svg { width: 100%; height: 100%; }
 .cface.sm { width: 38px; height: 38px; border-width: 2px; display: inline-block; vertical-align: middle; }

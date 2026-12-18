@@ -18,7 +18,9 @@
   const SAVE_KEY = 'sjtg-save-v2';
   const META_KEY = 'sjtg-meta-v2';
   const COMPANIONS = ['jonathan', 'miriam', 'lucius'];
-  const BOND_MAX = 8;
+  // 羈絆上限：顯示 10 顆心，每 10 點升一級變色（粉紅 → 玫瑰紅 → 金色），共 30 點，足夠六個時代累積
+  const BOND_MAX = 30, HEARTS = 10;
+  const BOND_TIERS = ['#e8638a', '#b0174f', '#d9a21b'];
 
   // 各時代劇本依序接在一起（標籤名稱在所有時代之間不能重複）
   const ERAS = Object.keys(window.STORY).sort();
@@ -114,7 +116,7 @@
       setTimeout(() => reactParticle(id, n > 0, '#e8638a', n > 1 ? '♥♥' : '♥'), i * 300);
     });
   }
-  // 總羈絆最多 8 顆心；另外記錄「這個時代」加深了多少，用來決定時代尾聲由誰登場
+  // 總羈絆最多 BOND_MAX 點；另外記錄「這個時代」加深了多少，用來決定時代尾聲由誰登場
   function bumpBond(id, n) {
     const before = S.bonds[id] || 0;
     S.bonds[id] = Math.max(0, Math.min(BOND_MAX, before + n));
@@ -122,7 +124,14 @@
     S.eraBonds[id] = (S.eraBonds[id] || 0) + n;
   }
   function hearts(n) {
-    return `<span class="hearts">${'<i class="on">♥</i>'.repeat(n)}${'<i>♥</i>'.repeat(BOND_MAX - n)}</span>`;
+    // 第 k 顆心的顏色 = 這顆心已被填滿幾輪（n=13 → 前 3 顆玫瑰紅、其餘 7 顆粉紅）
+    n = Math.max(0, Math.min(BOND_MAX, n || 0));
+    const full = Math.floor(n / HEARTS), rest = n % HEARTS;
+    const cells = Array.from({ length: HEARTS }, (_, k) => {
+      const tier = full + (k < rest ? 1 : 0);
+      return tier ? `<i class="on" style="color:${BOND_TIERS[tier - 1]}">♥</i>` : '<i>♥</i>';
+    }).join('');
+    return `<span class="hearts" title="羈絆 ${n}">${cells}<b class="bond-num" style="color:${BOND_TIERS[Math.max(0, Math.ceil(n / HEARTS) - 1)]}">${n}</b></span>`;
   }
   function reactParticle(cid, up, color, glyph) {
     const el = charEls[cid]; if (!el) return;
